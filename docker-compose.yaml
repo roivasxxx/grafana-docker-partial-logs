@@ -4,18 +4,17 @@ networks:
   loki:
 
 services:
-  fluent-bit:
-    image: fluent/fluent-bit:latest
-    command: /fluent-bit/bin/fluent-bit --config=/fluent-bit/etc/conf/fluent-bit.conf
+  alloy:
+    image: grafana/alloy:latest
     volumes:
-      - ./fluent-bit.conf:/fluent-bit/etc/conf/fluent-bit.conf
-      - ./logmap.json:/fluent-bit/etc/conf/logmap.json
-    depends_on:
-      - loki
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./alloy-config.river:/etc/alloy/alloy-config.river
+    command: run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/alloy-config.river
+    ports:
+      - "12345:12345"
     networks:
       - loki
-    ports:
-      - "24224:24224"
 
   app:
     image: node
@@ -27,13 +26,6 @@ services:
       - "8080:8080"
     networks:
       - loki
-    logging:
-      driver: fluentd
-      options:
-        fluentd-address: localhost:24224
-        tag: service.app
-    depends_on:
-      - fluent-bit
 
   loki:
     image: grafana/loki:main
