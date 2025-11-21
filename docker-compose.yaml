@@ -4,18 +4,27 @@ networks:
   loki:
 
 services:
-  fluent-bit:
-    image: fluent/fluent-bit:latest
-    command: /fluent-bit/bin/fluent-bit --config=/fluent-bit/etc/conf/fluent-bit.conf
+  # fluent-bit:
+  #   image: fluent/fluent-bit:latest
+  #   command: /fluent-bit/bin/fluent-bit --config=/fluent-bit/etc/conf/fluent-bit.conf
+  #   volumes:
+  #     - ./fluent-bit.conf:/fluent-bit/etc/conf/fluent-bit.conf
+  #     - ./logmap.json:/fluent-bit/etc/conf/logmap.json
+  #   depends_on:
+  #     - loki
+  #   networks:
+  #     - loki
+  #   ports:
+  #     - "24224:24224"
+  promtail:
+    image: grafana/promtail:latest
     volumes:
-      - ./fluent-bit.conf:/fluent-bit/etc/conf/fluent-bit.conf
-      - ./logmap.json:/fluent-bit/etc/conf/logmap.json
-    depends_on:
-      - loki
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./promtail-config.yaml:/etc/promtail/config.yml
+    command: -config.file=/etc/promtail/config.yml
     networks:
       - loki
-    ports:
-      - "24224:24224"
 
   app:
     image: node
@@ -27,13 +36,13 @@ services:
       - "8080:8080"
     networks:
       - loki
-    logging:
-      driver: fluentd
-      options:
-        fluentd-address: localhost:24224
-        tag: service.app
-    depends_on:
-      - fluent-bit
+    # logging:
+    #   driver: fluentd
+    #   options:
+    #     fluentd-address: localhost:24224
+    #     tag: service.app
+    # depends_on:
+    #   - fluent-bit
 
   loki:
     image: grafana/loki:main
